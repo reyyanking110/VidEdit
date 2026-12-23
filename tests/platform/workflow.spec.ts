@@ -1,9 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 
-const origin = process.env.PLATFORM_BASE_URL || 'http://localhost:3000';
 const fixture = '.cache/platform-fixtures/dark.mp4';
 
 async function register(page: Page) {

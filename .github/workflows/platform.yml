@@ -37,7 +37,7 @@ jobs:
           POSTGRES_DB: studio
         ports: ['54329:5432']
         options: >-
-          --health-cmd 'pg_isready -U studio -d studio'
+          --health-cmd pg_isready
           --health-interval 5s --health-timeout 3s --health-retries 12
     env:
       STUDIO_DATABASE_URL: postgresql+psycopg://studio:studio@127.0.0.1:54329/studio
@@ -68,11 +68,11 @@ jobs:
       - run: npm run format:check
       - run: ruff check services/api && ruff format --check services/api
       - name: Build a clean API image, including native OpenCV/MediaPipe and FFmpeg capability guards
-        run: docker build --tag ai-video-studio-api:0.2.0 services/api
+        run: python scripts/ci-capture-platform.py api-image -- docker build --tag ai-video-studio-api:0.2.0 services/api
       - name: Build selected BSD Redis and start private S3-compatible contract provider
         run: |
-          docker build --file deploy/redis.Dockerfile --tag studio-redis:ci .
-          docker run --detach --name studio-queue --publish 127.0.0.1:56379:6379 studio-redis:ci
+          python scripts/ci-capture-platform.py redis-image -- docker build --file deploy/redis.Dockerfile --tag studio-redis:ci .
+          python scripts/ci-capture-platform.py queue-start -- docker run --detach --name studio-queue --publish 127.0.0.1:56379:6379 studio-redis:ci
           mkdir -p .cache artifacts/platform
           python - <<'PY'
           import json, os
@@ -80,10 +80,10 @@ jobs:
           identity={'identities':[{'name':'ci-only','credentials':[{'accessKey':os.environ['STUDIO_CONTRACT_S3_ACCESS_KEY'],'secretKey':os.environ['STUDIO_CONTRACT_S3_SECRET_KEY']}],'actions':['Admin','Read','List','Write','Tagging']}]}
           Path('.cache/ci-s3.json').write_text(json.dumps(identity))
           PY
-          docker run --detach --name studio-storage --publish 127.0.0.1:59000:8333 --volume "$PWD/.cache/ci-s3.json:/etc/seaweedfs/s3.json:ro" chrislusf/seaweedfs:4.59 server -ip=127.0.0.1 -ip.bind=0.0.0.0 -dir=/data -master.volumeSizeLimitMB=128 -volume.max=4 -filer -s3 -s3.config=/etc/seaweedfs/s3.json -s3.port.iceberg=0 -s3.port.lance=0
+          python scripts/ci-capture-platform.py storage-start -- docker run --detach --name studio-storage --publish 127.0.0.1:59000:8333 --volume "$PWD/.cache/ci-s3.json:/etc/seaweedfs/s3.json:ro" chrislusf/seaweedfs:4.59 server -ip=127.0.0.1 -ip.bind=0.0.0.0 -dir=/data -master.volumeSizeLimitMB=128 -volume.max=4 -filer -s3 -s3.config=/etc/seaweedfs/s3.json -s3.port.iceberg=0 -s3.port.lance=0
       - run: python scripts/make-fixtures.py && python scripts/download-independent-fixture.py && python scripts/make-platform-fixtures.py
       - name: Real PostgreSQL, Redis, S3 contract, worker recovery, 20-source render, production Next.js and Android-touch workflow
-        run: python scripts/run-platform-checks.py
+        run: python scripts/ci-capture-platform.py integration-results -- python scripts/run-platform-checks.py
       - name: Container logs
         if: always()
         run: |
