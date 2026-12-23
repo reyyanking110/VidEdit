@@ -24,6 +24,7 @@ env = {
     "STUDIO_ALLOWED_ORIGINS": '["http://localhost:3000","http://127.0.0.1:3000"]',
     "STUDIO_SIGNING_SECRET": secrets.token_urlsafe(64),
     "STUDIO_ALLOW_REGISTRATION": "true",
+    "STUDIO_DATA_DIR": str(ROOT / ".data/ci"),
 }
 url = env.get(
     "STUDIO_DATABASE_URL", "postgresql+psycopg://studio:studio@127.0.0.1:54329/studio"
@@ -50,9 +51,65 @@ with psycopg.connect(
             db.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
 
 
+container_image = os.environ.get("STUDIO_CI_IMAGE", "")
+container_names = []
+
+
+def runtime_command(command, runtime_env, name=None):
+    """Optionally execute Python in the exact image built earlier in this CI job.
+
+    Keep Node/browser orchestration on the host. Host networking here is limited
+    to the disposable Linux CI runner and reaches its loopback-published private
+    test services. No Docker socket is mounted into the application container.
+    Only explicitly named test/runtime variables are forwarded, not host tokens.
+    """
+    if not container_image or command[0] != sys.executable:
+        return command
+    wrapped = [
+        "docker",
+        "run",
+        "--rm",
+        "--init",
+        "--network",
+        "host",
+        "--user",
+        f"{os.getuid()}:{os.getgid()}",
+        "--volume",
+        f"{ROOT}:{ROOT}",
+        "--workdir",
+        str(ROOT),
+        "--env",
+        "HOME=/tmp",
+        "--env",
+        "MPLCONFIGDIR=/tmp/studio-matplotlib",
+    ]
+    for key in sorted(runtime_env):
+        if key.startswith("STUDIO_") or key in (
+            "OMP_NUM_THREADS",
+            "OPENBLAS_NUM_THREADS",
+            "MKL_NUM_THREADS",
+        ):
+            wrapped.extend(["--env", key])
+    if name:
+        container_name = f"studio-ci-{name}"
+        container_names.append(container_name)
+        wrapped.extend(["--name", container_name])
+    return [*wrapped, container_image, "python", *command[1:]]
+
+
 def run(command, **kwargs):
-    print("RUN", " ".join(command), flush=True)
-    subprocess.run(command, env=kwargs.pop("env", env), check=True, **kwargs)
+    print(
+        "RUN",
+        " ".join(command),
+        "[worker image]"
+        if container_image and command[0] == sys.executable
+        else "[host]",
+        flush=True,
+    )
+    runtime_env = kwargs.pop("env", env)
+    subprocess.run(
+        runtime_command(command, runtime_env), env=runtime_env, check=True, **kwargs
+    )
 
 
 def wait_http(url, condition=lambda response: response.status_code == 200, timeout=90):
@@ -160,9 +217,10 @@ handles = []
 def launch(name, command, extra=None):
     handle = (artifacts / f"{name}.log").open("w")
     handles.append(handle)
+    runtime_env = {**env, **(extra or {})}
     process = subprocess.Popen(
-        command,
-        env={**env, **(extra or {})},
+        runtime_command(command, runtime_env, name),
+        env=runtime_env,
         stdout=handle,
         stderr=subprocess.STDOUT,
         start_new_session=True,
@@ -228,6 +286,13 @@ try:
     run([sys.executable, "scripts/verify-platform.py", "--clips", "20"])
     run(["npx", "playwright", "test", "--config=playwright.platform.config.ts"])
 finally:
+    # docker run forwards TERM, but explicitly stop/remove owned CI containers
+    # as well so a dead client cannot leave a worker consuming test jobs.
+    for name in reversed(container_names):
+        subprocess.run(
+            ["docker", "stop", "--time", "10", name], check=False, timeout=20
+        )
+        subprocess.run(["docker", "rm", "--force", name], check=False, timeout=10)
     for process in reversed(processes):
         try:
             os.killpg(process.pid, signal.SIGTERM)

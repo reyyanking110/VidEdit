@@ -30,7 +30,8 @@ def test_invalid_source_is_not_accepted_as_a_video():
 
 
 def test_actual_pinned_neural_face_inference(footage):
-    assert provider_status()["subjects"]["available"]
+    provider = provider_status()["subjects"]
+    assert provider["available"], provider["reason"]
     detector = FaceDetector()
     try:
         observations = detector.detect(

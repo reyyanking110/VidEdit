@@ -2,6 +2,7 @@ import hashlib
 import importlib.util
 import json
 from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import numpy as np
@@ -40,6 +41,18 @@ def staged_model(
         )
 
 
+def face_assets_ready() -> bool:
+    # Availability is configuration, just like the optional model providers.
+    # Do not initialize inference/audio/GPU libraries in an API health request.
+    try:
+        return (
+            version("mediapipe") == FACE_RUNTIME_VERSION
+            and hashlib.sha256(FACE_MODEL_PATH.read_bytes()).hexdigest() == FACE_SHA256
+        )
+    except (OSError, PackageNotFoundError):
+        return False
+
+
 def provider_status() -> dict:
     cfg = settings()
     semantic, semantic_reason = staged_model(
@@ -65,21 +78,12 @@ def provider_status() -> dict:
                 False,
                 "The configured PyTorch/CUDA runtime could not initialize.",
             )
-    try:
-        import mediapipe as mp
-
-        face = bool(
-            cfg.face_model
-            and mp.__version__ == FACE_RUNTIME_VERSION
-            and hashlib.sha256(FACE_MODEL_PATH.read_bytes()).hexdigest() == FACE_SHA256
-        )
-        reason = (
-            "Reviewed BlazeFace weights and the pinned MediaPipe Tasks runtime are installed; inference is checked per analysis."
-            if face
-            else "Face inference is disabled or the reviewed model checksum does not match."
-        )
-    except Exception:
-        face, reason = False, "MediaPipe could not load on this worker."
+    face = bool(cfg.face_model and face_assets_ready())
+    reason = (
+        "Reviewed BlazeFace weights and the pinned MediaPipe Tasks runtime are installed; inference is checked per analysis."
+        if face
+        else "Face inference is disabled or the reviewed model/runtime does not match."
+    )
     return {
         "subjects": {
             "available": face,

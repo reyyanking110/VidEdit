@@ -44,6 +44,7 @@ jobs:
       STUDIO_DATABASE_URL: postgresql+psycopg://studio:studio@127.0.0.1:54329/studio
       STUDIO_REDIS_URL: redis://:ci-queue-test-only@127.0.0.1:56379/0
       STUDIO_ENVIRONMENT: development
+      STUDIO_CI_IMAGE: ai-video-studio-api:0.2.0
       NEXT_TELEMETRY_DISABLED: '1'
       # Test-only credentials, loopback-published ephemeral provider. Not secrets.
       STUDIO_CONTRACT_S3_ENDPOINT: http://127.0.0.1:59000
@@ -83,7 +84,7 @@ jobs:
           PY
           python scripts/ci-capture-platform.py storage-start -- docker run --detach --name studio-storage --publish 127.0.0.1:59000:8333 --volume "$PWD/.cache/ci-s3.json:/etc/seaweedfs/s3.json:ro" chrislusf/seaweedfs:4.59 server -ip=127.0.0.1 -ip.bind=0.0.0.0 -dir=/data -master.volumeSizeLimitMB=128 -volume.max=4 -filer -s3 -s3.config=/etc/seaweedfs/s3.json -s3.port.iceberg=0 -s3.port.lance=0
       - run: python scripts/make-fixtures.py && python scripts/download-independent-fixture.py && python scripts/make-platform-fixtures.py
-      - name: Real PostgreSQL, Redis, S3 contract, worker recovery, 20-source render, production Next.js and Android-touch workflow
+      - name: Worker-image PostgreSQL/S3 contracts, real workers, 20-source render and desktop/Android-touch workflows
         run: python scripts/ci-capture-platform.py integration-results -- python scripts/run-platform-checks.py
       - name: Container logs
         if: always()
