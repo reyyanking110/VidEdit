@@ -33,7 +33,7 @@ This is a source/metadata/license-text review, **not** a completed legal audit o
 
 - **Redis server 7.2.17:** selected source commit `89b55829d24d05de8c791b9567a24067f67424e4`, source `COPYING` reviewed as BSD-3-Clause. `deploy/redis.Dockerfile` builds that exact codeload archive, checks SHA-256 `d1bc90960bf25dae0d63da6d0ae354f282189bd0f293e7bd848e270e6c71b310` and retains COPYING. It does not silently substitute the differently licensed Redis 8 server.
 - **PostgreSQL 18.7:** PostgreSQL License; Docker image/OS/bundled components have their own notices. The native development wrapper's MIT license is not the PostgreSQL binary's entire audit.
-- **SeaweedFS 4.59:** upstream Apache-2.0 license at tag 4.59 reviewed. A dedicated optional storage service is provided, not an anonymous/public-bucket configuration. The first CI private-provider contracts ran in `51362757852` (the enclosing suite failed two unrelated face-inference checks). A complete image/transitive audit and a fully passing platform workflow are separate gates.
+- **SeaweedFS 4.59:** upstream Apache-2.0 license at tag 4.59 reviewed. A dedicated optional storage service is provided, not an anonymous/public-bucket configuration. Real private-provider contracts and a full S3-backed worker/browser pipeline pass in CI run `51366248807`. A complete image/transitive and production-provider audit is still a separate gate.
 - **Debian/Python/Node images:** selected version tags are recorded in Dockerfiles. Version tags are not immutable image digests or a fully hermetic OS-package snapshot. Record actual image digests and package/source inventories in a production release.
 
 License/source evidence is obtainable from the exact upstream repositories/revisions, including:

@@ -55,6 +55,8 @@ docker compose ps
 
 API liveness: `/api/v1/health`. Readiness: `/api/v1/health/ready` returns 503 until all required services and worker/maintenance heartbeats are available. It reports optional model availability separately; configured weights are not evidence of a successful inference.
 
+For a headless installation, prefer the tested Debian worker image over a distribution-specific desktop audio stack. MediaPipe imports an unused `sounddevice` microphone dependency; some Ubuntu hosts raise a PortAudio/PulseAudio initialization error before face inference can load. The platform does not record host microphones: audio analysis/ASR read uploaded media. CI runs Python tests/API/workers in the built image with real native libraries rather than bypassing model inference. Native initialization failures are disclosed as unavailable face detection.
+
 CPU workers are non-root, have bounded concurrency/prefetch, periodically replace child processes and run FFmpeg without a shell. Volumes must be writable by UID 10001. Do not solve volume-permission failures with a privileged worker. Never publish database/queue ports to the Internet. Do not scale beat to multiple replicas without a singleton scheduler/leader policy.
 
 ## 3. Optional dedicated local S3 service
@@ -120,13 +122,15 @@ Qwen observes at most eight sampled frames: it is not exhaustive action/importan
 
 Only the authorized `videdit-studio` project may be changed. Its historical production deployment is not the new platform.
 
-Set project root `apps/web`, framework Next.js, Node 22.x (package engines), install `npm ci`, build `npm run build`, and use the Next.js `.next` output, not the old `dist` override. The committed `apps/web/vercel.json` explicitly overrides the historical output setting. The authorized project has been updated to the Next.js framework and `apps/web` root; its old production deployment has not been promoted/replaced.
+Set project root `apps/web`, framework Next.js, Node 22.x (package engines), install `npm ci`, build `npm run build`, and use the Next.js `.next` output, not the old `dist` override. The committed `apps/web/vercel.json` explicitly overrides the historical output setting. The authorized project has been updated to the Next.js framework and `apps/web` root; new frontend-only previews build successfully, with no cloud API configured; its old production deployment has not been promoted/replaced.
 
 1. Deploy/verify the durable API, storage, CPU worker and maintenance first.
 2. Set frontend environment `STUDIO_API_ORIGIN=https://your-api-origin` and `STUDIO_PUBLIC_STORAGE_ORIGIN=https://your-storage-origin`. Set the same frontend origin in API CORS and storage CORS. Rebuild after changing the API origin.
 3. Create a **preview** from the active working branch. Preview domains must be explicitly approved in production API/storage origin lists, or use an approved stable preview domain. Do not disable origin checks globally.
 4. Run the actual authenticated upload → analysis → explicit choices → processing → playback/download workflow over HTTPS. Verify CSP, S3 PUT preflight/Range playback, no private caching, cancellation and deletion.
 5. Promote only after the relevant acceptance gates pass. An unconfigured frontend deliberately returns 503 for API routes, disables login/upload and explains the missing backend; it is not a successful cloud-platform deployment.
+
+Verified frontend-only preview: <https://videdit-studio-4d9ri2stq-reyyanabbas658-gmailcoms-projects.vercel.app> (`bf2d6ae`, Vercel READY). It may require your Vercel project access, has **no durable cloud API connected**, and was **not promoted** to replace the historical production editor.
 
 No ephemeral sandbox URL, unrelated deployment, public test identity or downloaded model weights should be committed into deployment settings.
 
@@ -141,4 +145,4 @@ No ephemeral sandbox URL, unrelated deployment, public test identity or download
 
 ## Production acceptance still required
 
-Real configured S3/container checks; actual Qwen/Whisper inference on filmed/speech footage; representative noisy/overexposed/shaky/variable-rate/HDR/long media; worker/broker/storage interruption under live load; scratch/VRAM capacity tests; physical Android including a 4 GB device; complete HTTPS cloud workflow and privacy/retention review. Source adapters and browser emulation do not close these gates.
+The dedicated S3/worker-image CI pipeline now passes; it does not certify your production provider or full Compose rollout. Still required: actual Qwen/Whisper inference on filmed/speech footage; representative noisy/overexposed/shaky/variable-rate/HDR/long media; worker/broker/storage interruption under live load; scratch/VRAM capacity tests; physical Android including a 4 GB device; complete HTTPS cloud workflow and privacy/retention review. Source adapters and browser emulation do not close these gates.

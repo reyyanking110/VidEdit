@@ -6,9 +6,9 @@ Upload raw clips → validate and analyze → review evidence → choose improve
 
 ## Delivery status — 2026-12-23
 
-A working **CPU MVP** runs in the development preview with real FastAPI, PostgreSQL, Redis/Celery, FFmpeg, OpenCV and neural MediaPipe face detection. The production Next.js frontend builds successfully. A live **20-source, two-concurrent-upload** workflow produced and verified an 85-second H.264/AAC MP4; desktop and Android-touch browser-emulation workflows passed.
+A working **CPU MVP** runs in the development preview with real FastAPI, PostgreSQL, Redis/Celery, FFmpeg, OpenCV and neural MediaPipe face detection. The production Next.js frontend builds successfully. A live **20-source, two-concurrent-upload** workflow including a two-minute source produced and verified a 202-second H.264/AAC MP4; desktop and Android-touch browser-emulation workflows passed.
 
-**The full specification is not yet complete.** Qwen semantic understanding and Whisper speech recognition have adapters but their reviewed weights are not available in this environment; results explicitly report those sections as unavailable. Neural restoration/Real-ESRGAN/DeepFilterNet, horizon correction, interpolation and transitions are disabled, not simulated. Physical Android certification, production S3/container verification and durable cloud backend/GPU deployment remain separate acceptance gates.
+**The full specification is not yet complete.** Qwen semantic understanding and Whisper speech recognition have adapters but their reviewed weights are not available in this environment; results explicitly report those sections as unavailable. Neural restoration/Real-ESRGAN/DeepFilterNet, horizon correction, interpolation and transitions are disabled, not simulated. Clean API/Redis image and private SeaweedFS integration CI passes, but production-provider/Compose verification, physical Android certification and durable cloud backend/GPU deployment remain separate acceptance gates.
 
 The existing `https://videdit-studio.vercel.app` deployment is the **historical manual editor**, not evidence of this new platform. It must not be described as the autonomous service until its backend is deployed and tested. See the [current verification record](docs/PLATFORM_VERIFICATION.md) for exact executed checks and limitations.
 
@@ -118,6 +118,10 @@ Fixtures include independently sourced Big Buck Bunny footage and encoded NASA-p
 - [Dependency/model licenses and distribution obligations](docs/PLATFORM_LICENSES.md)
 
 Historical editor commands are explicitly named `dev:legacy`, `build:legacy` and `preview:legacy`. Its [architecture](docs/ARCHITECTURE.md) and [verification](docs/VERIFICATION.md) do not verify the new platform.
+
+### Verified CI and frontend-only deployment
+
+[Platform CI 51366248807](https://github.com/reyyanking110/VidEdit/actions/runs/51366248807) passes with real worker-image/PostgreSQL/Redis/private-S3 integration, a 20-source render and three browser checks. [The Vercel Next.js preview](https://videdit-studio-4d9ri2stq-reyyanabbas658-gmailcoms-projects.vercel.app) is built but **has no durable cloud backend connected**; use the live development preview for the running CPU MVP. The historical production editor has not been replaced.
 
 ### Dependency security checkpoint
 

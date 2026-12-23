@@ -15,7 +15,7 @@ Status: implementation plan and CPU-MVP progress record, 2026-12-23. This docume
 
 The CPU MVP now implements real private uploads, PostgreSQL/Alembic/auth, queued validation/analysis, actual MediaPipe face inference, independently selected FFmpeg processing, verified outputs and the mobile-first Next workflow. A live 20-source/two-concurrent-upload sequence and desktop/Android-emulation workflows have passed. The production frontend build and clean npm lock install pass. Scheduled maintenance has a separate live consumer. Exact results, regression boundaries and unverified gates are tracked in [PLATFORM_VERIFICATION.md](PLATFORM_VERIFICATION.md), not inferred from source files.
 
-Docker/Compose, real S3 contracts and optional model staging/runtime recipes are authored; clean CI/target-host execution remains necessary. Qwen/Whisper weights/inference, disabled advanced operations, physical Android and durable backend/GPU/cloud deployment are not complete. See [deployment](PLATFORM_DEPLOYMENT.md) and [license obligations](PLATFORM_LICENSES.md).
+The clean worker-image CI run `51366248807` now passes: built API/Redis images, real PostgreSQL/Redis/private SeaweedFS contracts, queued 20-source rendering and desktop/Android-touch workflows. Full Compose/web-image boot and optional model staging/runtime execution remain separate gates. Qwen/Whisper weights/inference, disabled advanced operations, physical Android and durable backend/GPU/cloud deployment are not complete. See [deployment](PLATFORM_DEPLOYMENT.md) and [license obligations](PLATFORM_LICENSES.md).
 
 ## Target architecture
 
