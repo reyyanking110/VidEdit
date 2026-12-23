@@ -98,7 +98,13 @@ The frontend has no server API, video upload route, Supabase client, analytics S
 
 ## Deployment
 
-A new `videdit-studio` Vercel project was created with explicit user approval. No unrelated Vercel project or Supabase resource was modified. **Live deployment verification is pending** until a source commit is pushed and Vercel reports its result; the local results above do not substitute for deployment verification.
+A new `videdit-studio` Vercel project was created with explicit user approval. No unrelated Vercel project or Supabase resource was modified.
+
+- **Live URL:** https://videdit-studio.vercel.app
+- Vercel deployment `dpl_66dBVqChnWrjLrCmXsww1mCmjZ4W` reached **READY / PROMOTED** from commit `b7c2c50` on `arena/dc002c42-videdit`. Node **22.x** was honored. Vercel executed `npm ci` and `npm run build` successfully and reported zero dependency vulnerabilities.
+- The public HTTPS page was fetched successfully without sign-in. Production content is accessible on the assigned project domain; no deployment protection was weakened.
+- **Live browser workflow verification is still pending** the CI run. The sandbox cannot directly reach arbitrary internet hosts, so its Playwright navigation to Vercel is blocked by environment egress restrictions; the successful local production tests are not mislabeled as live-site tests.
+- The first GitHub CI run stopped at downloading the independently sourced fixture. A pinned, anonymous GitHub blob download with checksum validation and bounded retries now replaces the repository-token-dependent command; its actual download was verified locally. The next CI run also checks real HTTPS response headers/MIME types and runs the six interface-driven workflows against the live deployment.
 
 ## Unverified / intentionally absent
 

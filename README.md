@@ -1,5 +1,7 @@
 # AI Video Studio · Frame
 
+**Live editor:** https://videdit-studio.vercel.app — use current Chrome or Edge.
+
 A working, private-by-default video editor with a real browser-side editing and rendering engine. Built from an initially empty VidEdit repository.
 
 > **Scope:** the requested master specification was not present in the checkout or conversation. This is a documented, tested local-editor baseline, not a claim of implementing an unavailable specification. “AI Video Studio” is the project name; this build does **not** pretend to provide generative video, speech transcription, or background removal.
@@ -46,8 +48,7 @@ python -m pip install -r requirements-dev.txt
 npm run fixtures
 
 # Independent external test footage (5.3 MB; not shipped with the frontend):
-gh api repos/mediaelement/mediaelement-files/contents/big_buck_bunny.mp4 \
-  -H 'Accept: application/vnd.github.raw+json' > tests/fixtures/big-buck-bunny.mp4
+npm run fixtures:download
 
 npm run test:e2e
 npm run test:production
@@ -94,6 +95,6 @@ The deployed Content Security Policy allows same-origin application assets and l
 
 ## Deployment
 
-The app is a static Vite frontend. Vercel settings are committed in `vercel.json`: install `npm ci`, build `npm run build`, output `dist`. CSP and security headers are included. A deployment must use this session’s current branch, not overwrite `main`.
+The app is a static Vite frontend. Vercel settings are committed in `vercel.json`: install `npm ci`, build `npm run build`, output `dist`. CSP and security headers are included. The delivery deployment was made from `arena/dc002c42-videdit`, not by overwriting `main`. On this delivery branch, CI also verifies the deployed HTTPS security headers, static media, and complete UI workflows; other branches run the local build and media suites without depending on that deployment.
 
 Open-source acknowledgments, AAC/FFmpeg provenance, license files and rebuild links are shipped at `/THIRD_PARTY_NOTICES.txt` and `/licenses/`. Independent Big Buck Bunny test footage is attributed there but is not bundled.

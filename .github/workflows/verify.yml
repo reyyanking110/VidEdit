@@ -9,23 +9,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.11'
       - run: npm ci
       - run: npm audit --audit-level=low
       - run: python -m pip install -r requirements-dev.txt
       - run: npm run fixtures
-      - name: Download independently sourced real test footage
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/mediaelement/mediaelement-files/contents/big_buck_bunny.mp4 -H 'Accept: application/vnd.github.raw+json' > tests/fixtures/big-buck-bunny.mp4
+      - name: Download and checksum independently sourced real test footage
+        run: npm run fixtures:download
       - run: npm run format:check
       - run: npm run test
       - run: npm run build
@@ -33,8 +30,17 @@ jobs:
       - run: cp test-results/results.json artifacts/development-test-results.json
       - run: npm run test:production
       - run: cp test-results/results.json artifacts/production-test-results.json
+      - name: Verify the deployed HTTPS frontend and complete real-media workflows
+        if: github.event_name == 'push' && github.repository == 'reyyanking110/VidEdit' && github.ref == 'refs/heads/arena/dc002c42-videdit'
+        env:
+          TEST_BASE_URL: https://videdit-studio.vercel.app
+          TEST_PRODUCTION: '1'
+        run: |
+          node scripts/verify-deployment.mjs
+          npm run test:e2e -- tests/e2e/editor.spec.ts tests/e2e/interaction.spec.ts
+          cp test-results/results.json artifacts/live-test-results.json
       - run: python scripts/verify-output.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: real-media-verification

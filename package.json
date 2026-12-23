@@ -13,7 +13,8 @@
     "fixtures": "python scripts/make-fixtures.py",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:production": "TEST_PRODUCTION=1 TEST_BASE_URL=http://localhost:4173 playwright test tests/e2e/editor.spec.ts tests/e2e/interaction.spec.ts"
+    "test:production": "TEST_PRODUCTION=1 TEST_BASE_URL=http://localhost:4173 playwright test tests/e2e/editor.spec.ts tests/e2e/interaction.spec.ts",
+    "fixtures:download": "python scripts/download-independent-fixture.py"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.8",
