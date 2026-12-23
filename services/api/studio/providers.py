@@ -11,6 +11,8 @@ from .config import settings
 from .contracts import SemanticResult
 
 FACE_SHA256 = "bbff11cebd1eb27a1e004cae0b0e63ec8c551cbf34a4451148b4908b8db3eca8"
+FACE_MODEL_PATH = Path(__file__).parent / "assets/blazeface/face_detection_short_range.tflite"
+FACE_RUNTIME_VERSION = "0.10.35"
 
 
 def staged_model(
@@ -66,10 +68,13 @@ def provider_status() -> dict:
     try:
         import mediapipe as mp
 
-        path = Path(mp.__file__).parent / "modules/face_detection/face_detection_short_range.tflite"
-        face = cfg.face_model and hashlib.sha256(path.read_bytes()).hexdigest() == FACE_SHA256
+        face = bool(
+            cfg.face_model
+            and mp.__version__ == FACE_RUNTIME_VERSION
+            and hashlib.sha256(FACE_MODEL_PATH.read_bytes()).hexdigest() == FACE_SHA256
+        )
         reason = (
-            "Pinned MediaPipe 0.10.21 BlazeFace model is present."
+            "Reviewed BlazeFace weights and the pinned MediaPipe Tasks runtime are installed; inference is checked per analysis."
             if face
             else "Face inference is disabled or the reviewed model checksum does not match."
         )
@@ -80,7 +85,7 @@ def provider_status() -> dict:
             "available": face,
             "reason": reason,
             "model": "MediaPipe BlazeFace short range",
-            "version": "0.10.21",
+            "version": FACE_RUNTIME_VERSION,
             "weights_sha256": FACE_SHA256,
             "license": "Apache-2.0",
         },
@@ -120,25 +125,50 @@ class FaceDetector:
     def __init__(self):
         import mediapipe as mp
 
-        self.detector = mp.solutions.face_detection.FaceDetection(
-            model_selection=0, min_detection_confidence=0.6
+        if (
+            mp.__version__ != FACE_RUNTIME_VERSION
+            or hashlib.sha256(FACE_MODEL_PATH.read_bytes()).hexdigest() != FACE_SHA256
+        ):
+            raise ValueError(
+                "The reviewed face model/runtime does not match; inference was blocked."
+            )
+        options = mp.tasks.vision.FaceDetectorOptions(
+            base_options=mp.tasks.BaseOptions(
+                model_asset_path=str(FACE_MODEL_PATH),
+                delegate=mp.tasks.BaseOptions.Delegate.CPU,
+            ),
+            min_detection_confidence=0.6,
         )
+        self.detector = mp.tasks.vision.FaceDetector.create_from_options(options)
 
     def detect(self, rgb: np.ndarray, time: float) -> list[dict]:
-        result = self.detector.process(rgb)
+        import mediapipe as mp
+
+        if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3 or not rgb.size:
+            raise ValueError("Face inference requires a nonempty RGB uint8 decoded frame.")
+        height, width = rgb.shape[:2]
+        result = self.detector.detect(
+            mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
+        )
         observations = []
         for face in result.detections or []:
-            box = face.location_data.relative_bounding_box
+            box = face.bounding_box
+            left = max(0, min(1, box.origin_x / width))
+            top = max(0, min(1, box.origin_y / height))
+            right = max(0, min(1, (box.origin_x + box.width) / width))
+            bottom = max(0, min(1, (box.origin_y + box.height) / height))
+            if right <= left or bottom <= top:
+                continue
             observations.append(
                 {
                     "timestamp": round(time, 3),
                     "kind": "face_anchor",
-                    "confidence": round(float(face.score[0]), 4),
+                    "confidence": round(float(face.categories[0].score), 4),
                     "box": {
-                        "x": max(0, float(box.xmin)),
-                        "y": max(0, float(box.ymin)),
-                        "width": min(1, float(box.width)),
-                        "height": min(1, float(box.height)),
+                        "x": left,
+                        "y": top,
+                        "width": right - left,
+                        "height": bottom - top,
                     },
                 }
             )

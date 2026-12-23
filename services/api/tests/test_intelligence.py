@@ -39,6 +39,11 @@ def test_actual_pinned_neural_face_inference(footage):
         assert observations and observations[0]["kind"] == "face_anchor"
         assert observations[0]["timestamp"] == 1.5
         assert observations[0]["confidence"] > 0.6
+        box = observations[0]["box"]
+        assert 0 <= box["x"] < box["x"] + box["width"] <= 1
+        assert 0 <= box["y"] < box["y"] + box["height"] <= 1
+        with pytest.raises(ValueError, match="RGB uint8"):
+            detector.detect(np.zeros((128, 128), dtype=np.uint8), 0)
         assert not detector.detect(np.zeros((128, 128, 3), dtype=np.uint8), 0)
     finally:
         detector.close()
@@ -96,3 +101,30 @@ def test_analysis_cancellation_is_not_converted_to_a_fake_result(footage):
     source = footage / "stable.mp4"
     with pytest.raises(Cancelled):
         VideoIntelligenceDirector().analyze(source, source, probe(source), cancelled=lambda: True)
+
+
+def test_face_model_checksum_is_enforced_before_native_loading(tmp_path, monkeypatch):
+    from studio import providers
+
+    altered = tmp_path / "changed.tflite"
+    altered.write_bytes(b"not the reviewed model")
+    monkeypatch.setattr(providers, "FACE_MODEL_PATH", altered)
+    assert not provider_status()["subjects"]["available"]
+    with pytest.raises(ValueError, match="reviewed face model/runtime"):
+        FaceDetector()
+
+
+def test_native_face_initialization_failure_is_disclosed_not_invented(footage, monkeypatch):
+    from studio import intelligence
+
+    def unavailable():
+        raise RuntimeError("Simulated missing native dependency")
+
+    monkeypatch.setattr(intelligence, "FaceDetector", unavailable)
+    source = footage / "dark.mp4"
+    result = VideoIntelligenceDirector().analyze(source, source, probe(source))
+    assert result["subjects"]["status"] == "unavailable"
+    assert result["subjects"]["observations"] == []
+    assert not result["providers"]["subjects"]["available"]
+    assert "could not initialize" in result["providers"]["subjects"]["reason"]
+    assert any(row["issue"] == "Low exposure candidate" for row in result["diagnoses"])

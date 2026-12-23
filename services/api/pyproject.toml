@@ -24,10 +24,7 @@ dependencies = [
   "av==16.1.0",
   "Pillow==13.0.0",
   "imageio-ffmpeg==0.8.2",
-  "mediapipe==0.10.21",
-  "jax==0.6.2",
-  "jaxlib==0.6.2",
-  "protobuf==4.25.8",
+  "mediapipe==0.10.35",
 ]
 
 [project.optional-dependencies]

@@ -1,8 +1,8 @@
 # Dependency/model licenses and distribution boundary
 
-Recorded 2026-12-23. Exact application versions are pinned in `apps/web/package-lock.json`, `services/api/pyproject.toml` and `requirements.lock`. [PLATFORM_DEPENDENCIES.json](PLATFORM_DEPENDENCIES.json) inventories all **79 locked CPU Python distributions**, their declared license metadata and SHA-256 of included license/notice files in the tested environment.
+Recorded 2026-12-23. Exact application versions are pinned in `apps/web/package-lock.json`, `services/api/pyproject.toml` and `requirements.lock`. [PLATFORM_DEPENDENCIES.json](PLATFORM_DEPENDENCIES.json) inventories all **71 locked CPU Python distributions**, their declared license metadata and SHA-256 of included license/notice files in the tested environment.
 
-This is a source/metadata/license-text review, **not** a completed legal audit of every transitive/bundled native library, optional CUDA package or redistributed container. Do not describe every dependency as permissively licensed. Do not publish a worker binary/container bundle until the corresponding-source/notices and any copyleft requirements have been checked for that exact artifact. No model weights are committed or redistributed here.
+This is a source/metadata/license-text review, **not** a completed legal audit of every transitive/bundled native library, optional CUDA package or redistributed container. Do not describe every dependency as permissively licensed. Do not publish a worker binary/container bundle until the corresponding-source/notices and any copyleft requirements have been checked for that exact artifact. One 229,714-byte reviewed BlazeFace asset is vendored with Apache-2.0 license/provenance under `services/api/studio/assets/blazeface/`; no other model weights are committed.
 
 ## Primary application dependencies
 
@@ -19,13 +19,12 @@ This is a source/metadata/license-text review, **not** a completed legal audit o
 | Python Redis client 8.2.1                                              | MIT; this is separate from the Redis server's license                                                                                                                         |
 | boto3/botocore 1.45.7                                                  | Apache-2.0; S3 integration uses the installed library, not a custom signing implementation                                                                                    |
 | argon2-cffi 25.1.0                                                     | MIT; password hashing uses the established library                                                                                                                            |
-| NumPy 1.26.4 / SciPy 1.17.1                                            | BSD-family plus bundled numerical-library notices; full included license text is relevant, not only the first metadata line                                                   |
+| NumPy 1.26.4                                                           | BSD-family plus bundled numerical-library notices; full included license text is relevant, not only the first metadata line                                                   |
 | OpenCV contrib wheel 4.11.0.86                                         | Apache-2.0 code; its `LICENSE-3RD-PARTY.txt` covers bundled libraries including additional licenses. Native Qt/FFmpeg packaging is not covered by the headline license alone. |
 | PyAV 16.1.0                                                            | BSD-3-Clause wrapper, with separate FFmpeg/native-library licensing                                                                                                           |
 | Pillow 13.0.0                                                          | MIT-CMU, plus codec-library notices                                                                                                                                           |
 | imageio-ffmpeg 0.8.2                                                   | BSD-2-Clause **wrapper**, not the license of its bundled FFmpeg executable                                                                                                    |
-| MediaPipe 0.10.21 / JAX + jaxlib 0.6.2                                 | Apache-2.0 code, with bundled/transitive notices retained in their wheels                                                                                                     |
-| Protobuf 4.25.8                                                        | BSD-3-Clause                                                                                                                                                                  |
+| MediaPipe Tasks 0.10.35                                                | Apache-2.0 code, with bundled/transitive notices retained in their wheels                                                                                                     |
 | Matplotlib 3.11.2                                                      | Its PSF-style Matplotlib license; not relabelled MIT                                                                                                                          |
 
 `/THIRD_PARTY_NOTICES.txt` in the Next frontend links its retained direct-runtime/font notices. Python/node packages and system packages retain their own license files in the runtime distribution. The inventory's metadata assertions do not remove those requirements or prove that an image-tracing step preserved every notice. Review any final image/bundle before redistribution.
@@ -34,7 +33,7 @@ This is a source/metadata/license-text review, **not** a completed legal audit o
 
 - **Redis server 7.2.17:** selected source commit `89b55829d24d05de8c791b9567a24067f67424e4`, source `COPYING` reviewed as BSD-3-Clause. `deploy/redis.Dockerfile` builds that exact codeload archive, checks SHA-256 `d1bc90960bf25dae0d63da6d0ae354f282189bd0f293e7bd848e270e6c71b310` and retains COPYING. It does not silently substitute the differently licensed Redis 8 server.
 - **PostgreSQL 18.7:** PostgreSQL License; Docker image/OS/bundled components have their own notices. The native development wrapper's MIT license is not the PostgreSQL binary's entire audit.
-- **SeaweedFS 4.59:** upstream Apache-2.0 license at tag 4.59 reviewed. A dedicated optional storage service is provided, not an anonymous/public-bucket configuration. A complete image/transitive audit and actual S3 contract still need execution.
+- **SeaweedFS 4.59:** upstream Apache-2.0 license at tag 4.59 reviewed. A dedicated optional storage service is provided, not an anonymous/public-bucket configuration. The first CI private-provider contracts ran in `51362757852` (the enclosing suite failed two unrelated face-inference checks). A complete image/transitive audit and a fully passing platform workflow are separate gates.
 - **Debian/Python/Node images:** selected version tags are recorded in Dockerfiles. Version tags are not immutable image digests or a fully hermetic OS-package snapshot. Record actual image digests and package/source inventories in a production release.
 
 License/source evidence is obtainable from the exact upstream repositories/revisions, including:
@@ -56,7 +55,8 @@ See the exact installed `opencv_contrib_python-4.11.0.86.dist-info/LICENSE-3RD-P
 
 ### Implemented and positively exercised: BlazeFace
 
-- Model: MediaPipe 0.10.21 `face_detection_short_range.tflite`, **229,714 bytes**.
+- Weight origin: MediaPipe 0.10.21 `face_detection_short_range.tflite`, **229,714 bytes**. Runtime: MediaPipe Tasks **0.10.35**, independently versioned. The old Solutions/JAX/Protobuf stack is removed from the CPU lock.
+- The exact weight bytes, full Apache-2.0 text and source-wheel metadata/checksums are retained under `services/api/studio/assets/blazeface/`. Runtime rejects a digest mismatch.
 - SHA-256: `bbff11cebd1eb27a1e004cae0b0e63ec8c551cbf34a4451148b4908b8db3eca8`.
 - Model-card/license evidence: `https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf`, Apache-2.0.
 - Intended scope is short-range face detection. The application does not infer identity/sensitive attributes or claim general object/activity/crowd recognition.
@@ -78,3 +78,7 @@ Staging requires explicit operator review of the exact model card, a clean exact
 - No default background soundtrack is included in the new platform. Users must explicitly upload/select music they have rights to.
 
 The historical browser editor ships its own separate notices for Mediabunny/AAC/demo assets. Those do not license or verify the new server platform's dependencies.
+
+## Advisory checkpoint
+
+A PyPI version-metadata review covers all 71 locked distributions. The migration removes the old vulnerable Protobuf dependency; **Pillow 13.0.0 still has an unresolved upstream advisory** in an ImageMath path the application does not invoke. See [PLATFORM_SECURITY.md](PLATFORM_SECURITY.md) for exact identifiers, exposure limits and release gates. License metadata and successful tests are not a claim of zero vulnerabilities.

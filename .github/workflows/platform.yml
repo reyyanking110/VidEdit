@@ -61,7 +61,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.11'
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libportaudio2 ffmpeg fonts-dejavu-core
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libegl1 libgles2 libglib2.0-0 libportaudio2 ffmpeg fonts-dejavu-core
       - run: npm ci && npm --prefix apps/web ci
       - run: npm --prefix apps/web audit --audit-level=low
       - run: python -m pip install -r services/api/requirements.lock && python -m pip install --no-deps -e services/api

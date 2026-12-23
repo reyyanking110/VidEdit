@@ -59,7 +59,7 @@ docker compose exec api python -m studio.manage create-user you@your-domain.exam
 
 ## Native development
 
-Use **Node 22.x** and **Python 3.11 or 3.12**. Install FFmpeg with libx264/libass/vid.stab and native OpenCV libraries (`libgl1`, `libglib2.0-0`, `libportaudio2` on Debian). Do not overlay conflicting headless/non-headless `cv2` wheels.
+Use **Node 22.x** and **Python 3.11 or 3.12**. Install FFmpeg with libx264/libass/vid.stab and native OpenCV libraries (`libgl1`, `libegl1`, `libgles2`, `libglib2.0-0`, `libportaudio2` on Debian). Do not overlay conflicting headless/non-headless `cv2` wheels.
 
 ```sh
 npm ci
@@ -118,3 +118,7 @@ Fixtures include independently sourced Big Buck Bunny footage and encoded NASA-p
 - [Dependency/model licenses and distribution obligations](docs/PLATFORM_LICENSES.md)
 
 Historical editor commands are explicitly named `dev:legacy`, `build:legacy` and `preview:legacy`. Its [architecture](docs/ARCHITECTURE.md) and [verification](docs/VERIFICATION.md) do not verify the new platform.
+
+### Dependency security checkpoint
+
+The CPU face runtime now uses MediaPipe Tasks 0.10.35 with the same reviewed, checksum-verified small BlazeFace asset. The obsolete JAX/Protobuf stack is removed. A review of all 71 locked Python distributions still reports an **unpatched Pillow ImageMath advisory** in a path this application does not invoke; the environment is not claimed vulnerability-free. See [the security checkpoint](docs/PLATFORM_SECURITY.md) for scope and production-release gates.

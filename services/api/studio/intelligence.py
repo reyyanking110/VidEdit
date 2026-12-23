@@ -1,5 +1,6 @@
 """Video Intelligence Director: measured evidence plus independently identified model results."""
 
+import logging
 import math
 import os
 import selectors
@@ -272,7 +273,16 @@ class VideoIntelligenceDirector:
         )
         samples, subjects, scene_changes, motion_vectors, semantic_frames = [], [], [], [], []
         previous_gray, previous_hist = None, None
-        detector = FaceDetector() if providers["subjects"]["available"] else None
+        detector = None
+        if providers["subjects"]["available"]:
+            try:
+                detector = FaceDetector()
+            except Exception:
+                logging.getLogger(__name__).exception("Face detector initialization failed")
+                providers["subjects"].update(
+                    available=False,
+                    reason="The face detector could not initialize on this worker; frame-quality measurements remain available.",
+                )
         try:
             with av.open(str(proxy), options={"protocol_whitelist": "file,pipe"}) as container:
                 for index, target in enumerate(targets):
