@@ -1,0 +1,74 @@
+# Optional local S3-compatible storage. Not a substitute for a production storage
+# durability/backup plan. Only port 8333 is exposed on loopback for a TLS proxy.
+# docker compose -f compose.yml -f deploy/compose.storage.yml up --build
+services:
+  storage-config:
+    image: ai-video-studio-api:0.2.0
+    build: ./services/api
+    user: '0:0'
+    entrypoint: [python, /configure.py]
+    command: [identity]
+    environment:
+      STUDIO_S3_ACCESS_KEY: ${STUDIO_S3_ACCESS_KEY:?Generate a dedicated local-storage access key}
+      STUDIO_S3_SECRET_KEY: ${STUDIO_S3_SECRET_KEY:?Generate a dedicated local-storage secret}
+    volumes: [storage-config:/config, './deploy/configure-storage.py:/configure.py:ro']
+    restart: 'no'
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    command:
+      [
+        server,
+        -ip=storage,
+        -ip.bind=0.0.0.0,
+        -dir=/data,
+        -master.volumeSizeLimitMB=1024,
+        -volume.max=20,
+        -filer,
+        -s3,
+        -s3.config=/config/s3.json,
+        -s3.port=8333,
+        -s3.port.iceberg=0,
+        -s3.port.lance=0,
+      ]
+    volumes: [storage:/data, storage-config:/config:ro]
+    ports: ['127.0.0.1:8333:8333']
+    depends_on:
+      storage-config: { condition: service_completed_successfully }
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:9333/cluster/status']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  storage-init:
+    image: ai-video-studio-api:0.2.0
+    build: ./services/api
+    entrypoint: [python, /configure.py]
+    command: [bucket]
+    environment:
+      STUDIO_S3_ENDPOINT: http://storage:8333
+      STUDIO_S3_BUCKET: ${STUDIO_S3_BUCKET:-ai-video-studio}
+      STUDIO_S3_ACCESS_KEY: ${STUDIO_S3_ACCESS_KEY:?Set storage access key}
+      STUDIO_S3_SECRET_KEY: ${STUDIO_S3_SECRET_KEY:?Set storage secret}
+      STUDIO_ALLOWED_ORIGINS: ${STUDIO_ALLOWED_ORIGINS:?Set frontend origins}
+    volumes: ['./deploy/configure-storage.py:/configure.py:ro']
+    depends_on:
+      storage: { condition: service_healthy }
+    restart: 'no'
+  migrate:
+    depends_on:
+      storage-init: { condition: service_completed_successfully }
+  api:
+    environment:
+      STUDIO_S3_ENDPOINT: http://storage:8333
+  cpu-worker:
+    environment:
+      STUDIO_S3_ENDPOINT: http://storage:8333
+  maintenance:
+    environment:
+      STUDIO_S3_ENDPOINT: http://storage:8333
+volumes:
+  storage:
+  storage-config:

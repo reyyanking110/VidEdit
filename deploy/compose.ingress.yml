@@ -1,0 +1,5 @@
+# Optional host-level TLS ingress for a separately hosted API (e.g. Vercel UI).
+# Keep the database, queue, filer and volume/master ports private.
+services:
+  api:
+    ports: ['127.0.0.1:8000:8000']

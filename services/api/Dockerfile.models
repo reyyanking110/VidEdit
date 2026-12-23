@@ -1,0 +1,7 @@
+# Optional, deliberately separate from the small CPU installation. GPU/runtime
+# compatibility and inference must be verified on the configured target host.
+ARG BASE_IMAGE=ai-video-studio-api:0.2.0
+FROM ${BASE_IMAGE}
+USER root
+RUN pip install --no-cache-dir '.[semantic,speech]'
+USER studio

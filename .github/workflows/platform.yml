@@ -1,0 +1,100 @@
+name: Verify autonomous video platform
+on:
+  push:
+    paths:
+      - 'apps/**'
+      - 'services/**'
+      - 'deploy/**'
+      - 'compose.yml'
+      - 'scripts/*platform*'
+      - 'tests/platform/**'
+      - 'playwright.platform.config.ts'
+      - 'package*.json'
+      - '.github/workflows/platform.yml'
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'services/**'
+      - 'deploy/**'
+      - 'compose.yml'
+      - 'scripts/*platform*'
+      - 'tests/platform/**'
+      - 'playwright.platform.config.ts'
+      - 'package*.json'
+      - '.github/workflows/platform.yml'
+permissions:
+  contents: read
+jobs:
+  cloud-workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: studio
+          POSTGRES_PASSWORD: studio
+          POSTGRES_DB: studio
+        ports: ['54329:5432']
+        options: >-
+          --health-cmd 'pg_isready -U studio -d studio'
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      STUDIO_DATABASE_URL: postgresql+psycopg://studio:studio@127.0.0.1:54329/studio
+      STUDIO_REDIS_URL: redis://127.0.0.1:56379/0
+      STUDIO_ENVIRONMENT: development
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Test-only credentials, loopback-published ephemeral provider. Not secrets.
+      STUDIO_CONTRACT_S3_ENDPOINT: http://127.0.0.1:59000
+      STUDIO_CONTRACT_S3_ACCESS_KEY: studio-ci
+      STUDIO_CONTRACT_S3_SECRET_KEY: ci-storage-test-only-not-production
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/web/package-lock.json
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libportaudio2 ffmpeg fonts-dejavu-core
+      - run: npm ci && npm --prefix apps/web ci
+      - run: npm --prefix apps/web audit --audit-level=low
+      - run: python -m pip install -r services/api/requirements.lock && python -m pip install --no-deps -e services/api
+      - run: python -m pip check
+      - run: npm run format:check
+      - run: ruff check services/api && ruff format --check services/api
+      - name: Build a clean API image, including native OpenCV/MediaPipe and FFmpeg capability guards
+        run: docker build --tag ai-video-studio-api:0.2.0 services/api
+      - name: Build selected BSD Redis and start private S3-compatible contract provider
+        run: |
+          docker build --file deploy/redis.Dockerfile --tag studio-redis:ci .
+          docker run --detach --name studio-queue --publish 127.0.0.1:56379:6379 studio-redis:ci
+          mkdir -p .cache artifacts/platform
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          identity={'identities':[{'name':'ci-only','credentials':[{'accessKey':os.environ['STUDIO_CONTRACT_S3_ACCESS_KEY'],'secretKey':os.environ['STUDIO_CONTRACT_S3_SECRET_KEY']}],'actions':['Admin','Read','List','Write','Tagging']}]}
+          Path('.cache/ci-s3.json').write_text(json.dumps(identity))
+          PY
+          docker run --detach --name studio-storage --publish 127.0.0.1:59000:8333 --volume "$PWD/.cache/ci-s3.json:/etc/seaweedfs/s3.json:ro" chrislusf/seaweedfs:4.59 server -ip=127.0.0.1 -ip.bind=0.0.0.0 -dir=/data -master.volumeSizeLimitMB=128 -volume.max=4 -filer -s3 -s3.config=/etc/seaweedfs/s3.json -s3.port.iceberg=0 -s3.port.lance=0
+      - run: python scripts/make-fixtures.py && python scripts/download-independent-fixture.py && python scripts/make-platform-fixtures.py
+      - name: Real PostgreSQL, Redis, S3 contract, worker recovery, 20-source render, production Next.js and Android-touch workflow
+        run: python scripts/run-platform-checks.py
+      - name: Container logs
+        if: always()
+        run: |
+          mkdir -p artifacts/platform
+          docker logs studio-storage > artifacts/platform/storage.log 2>&1 || true
+          docker logs studio-queue > artifacts/platform/queue.log 2>&1 || true
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: autonomous-platform-verification
+          path: |
+            artifacts/platform/
+            test-results/
+          retention-days: 7

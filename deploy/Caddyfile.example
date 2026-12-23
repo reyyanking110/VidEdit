@@ -1,0 +1,14 @@
+# Example only; replace with domains you own, set matching API frontend origins,
+# and point DNS to the configured host. Do not expose internal storage ports.
+api.your-domain.example {
+    reverse_proxy 127.0.0.1:8000
+    header Referrer-Policy no-referrer
+    header X-Content-Type-Options nosniff
+}
+storage.your-domain.example {
+    reverse_proxy 127.0.0.1:8333
+    header Referrer-Policy no-referrer
+}
+studio.your-domain.example {
+    reverse_proxy 127.0.0.1:3000
+}

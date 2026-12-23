@@ -1,0 +1,63 @@
+# First build the base API image, then the optional model image:
+# docker compose build api
+# docker build -t ai-video-studio-models:0.2.0 -f services/api/Dockerfile.models services/api
+# Mount exact reviewed models, then add this overlay with --profile models.
+# Not verified without staged weights, NVIDIA drivers/toolkit and suitable GPU.
+services:
+  cpu-worker:
+    image: ai-video-studio-models:0.2.0
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile.models
+    environment:
+      STUDIO_WHISPER_MODEL_PATH: /models/faster-whisper-tiny
+  gpu-worker:
+    profiles: [models]
+    image: ai-video-studio-models:0.2.0
+    restart: unless-stopped
+    init: true
+    # CUDA must not be initialized in a prefork parent. Solo is intentional;
+    # concurrency is exactly one. Run maintenance on its separate CPU queue.
+    command:
+      [
+        celery,
+        -A,
+        studio.jobs:celery,
+        worker,
+        --pool=solo,
+        --concurrency=1,
+        --prefetch-multiplier=1,
+        --queues=gpu,
+        --hostname=gpu@%h,
+        --loglevel=INFO,
+      ]
+    env_file: .env
+    environment:
+      STUDIO_DATABASE_URL: postgresql+psycopg://studio:${POSTGRES_PASSWORD:?Set PostgreSQL password}@postgres:5432/studio
+      STUDIO_REDIS_URL: redis://:${REDIS_PASSWORD:?Set Redis password}@queue:6379/0
+      STUDIO_DATA_DIR: /data
+      STUDIO_WORKER_QUEUE: gpu
+      STUDIO_QWEN_MODEL_PATH: /models/Qwen2.5-VL-7B-Instruct
+      STUDIO_QWEN_DEVICE: cuda
+      STUDIO_WHISPER_MODEL_PATH: /models/faster-whisper-tiny
+      STUDIO_WHISPER_DEVICE: cpu
+      MPLCONFIGDIR: /tmp/matplotlib
+    volumes: [runtime:/data, '${STUDIO_MODEL_DIRECTORY:-./.data/models}:/models:ro']
+    gpus: all
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 28g
+    cpus: 4
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import socket; from studio.auth import redis_client; assert redis_client().exists('studio:worker:gpu@'+socket.gethostname())",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s

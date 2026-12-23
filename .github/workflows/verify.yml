@@ -1,7 +1,35 @@
-name: Verify local video engine
+name: Verify historical browser engine
 on:
   push:
+    paths:
+      [
+        'src/**',
+        'public/**',
+        'tests/e2e/**',
+        'tests/browser-setup.ts',
+        'scripts/verify-output.py',
+        'scripts/make-fixtures.py',
+        'scripts/download-independent-fixture.py',
+        'package*.json',
+        'vite.config.ts',
+        'playwright.config.ts',
+        '.github/workflows/verify.yml',
+      ]
   pull_request:
+    paths:
+      [
+        'src/**',
+        'public/**',
+        'tests/e2e/**',
+        'tests/browser-setup.ts',
+        'scripts/verify-output.py',
+        'scripts/make-fixtures.py',
+        'scripts/download-independent-fixture.py',
+        'package*.json',
+        'vite.config.ts',
+        'playwright.config.ts',
+        '.github/workflows/verify.yml',
+      ]
 permissions:
   contents: read
 jobs:
@@ -25,20 +53,11 @@ jobs:
         run: npm run fixtures:download
       - run: npm run format:check
       - run: npm run test
-      - run: npm run build
+      - run: npm run build:legacy
       - run: npm run test:e2e
       - run: cp test-results/results.json artifacts/development-test-results.json
       - run: npm run test:production
       - run: cp test-results/results.json artifacts/production-test-results.json
-      - name: Verify the deployed HTTPS frontend and complete real-media workflows
-        if: github.event_name == 'push' && github.repository == 'reyyanking110/VidEdit' && github.ref == 'refs/heads/arena/dc002c42-videdit'
-        env:
-          TEST_BASE_URL: https://videdit-studio.vercel.app
-          TEST_PRODUCTION: '1'
-        run: |
-          node scripts/verify-deployment.mjs
-          npm run test:e2e -- tests/e2e/editor.spec.ts tests/e2e/interaction.spec.ts
-          cp test-results/results.json artifacts/live-test-results.json
       - run: python scripts/verify-output.py
       - uses: actions/upload-artifact@v7.0.2
         if: always()

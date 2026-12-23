@@ -16,3 +16,14 @@ __pycache__/
 .DS_Store
 
 *.tsbuildinfo
+
+# Private platform runtime data and Python packages
+.data/
+services/api/.pytest_cache/
+services/api/.ruff_cache/
+services/api/*.egg-info/
+
+# Next.js output
+.next/
+.next-dev/
+services/api/.coverage

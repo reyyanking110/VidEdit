@@ -1,0 +1,180 @@
+name: ai-video-studio
+
+x-platform-env: &platform-env
+  STUDIO_ENVIRONMENT: ${STUDIO_ENVIRONMENT:-development}
+  STUDIO_DATABASE_URL: postgresql+psycopg://studio:${POSTGRES_PASSWORD:?Generate POSTGRES_PASSWORD in .env}@postgres:5432/studio
+  STUDIO_REDIS_URL: redis://:${REDIS_PASSWORD:?Generate REDIS_PASSWORD in .env}@queue:6379/0
+  STUDIO_SIGNING_SECRET: ${STUDIO_SIGNING_SECRET:?Generate STUDIO_SIGNING_SECRET in .env}
+  STUDIO_ALLOWED_ORIGINS: ${STUDIO_ALLOWED_ORIGINS:?Set the frontend origins JSON in .env}
+  STUDIO_STORAGE_BACKEND: ${STUDIO_STORAGE_BACKEND:-s3}
+  STUDIO_DATA_DIR: /data
+  STUDIO_S3_ENDPOINT: ${STUDIO_S3_ENDPOINT:-}
+  STUDIO_S3_PUBLIC_ENDPOINT: ${STUDIO_S3_PUBLIC_ENDPOINT:-}
+  STUDIO_S3_REGION: ${STUDIO_S3_REGION:-us-east-1}
+  STUDIO_S3_BUCKET: ${STUDIO_S3_BUCKET:-ai-video-studio}
+  STUDIO_S3_ACCESS_KEY: ${STUDIO_S3_ACCESS_KEY:-}
+  STUDIO_S3_SECRET_KEY: ${STUDIO_S3_SECRET_KEY:-}
+  STUDIO_S3_PROXY_UPLOADS: 'false'
+  STUDIO_RETENTION_DAYS: ${STUDIO_RETENTION_DAYS:-7}
+  STUDIO_FFMPEG_THREADS: '2'
+  STUDIO_ALLOW_REGISTRATION: ${STUDIO_ALLOW_REGISTRATION:-false}
+  MPLCONFIGDIR: /tmp/matplotlib
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '1'
+
+x-service: &service
+  image: ai-video-studio-api:0.2.0
+  build: ./services/api
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: [/tmp:size=256m, mode=1777]
+  volumes: [runtime:/data]
+  environment: *platform-env
+
+services:
+  postgres:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate POSTGRES_PASSWORD}
+    volumes: [postgres:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U studio -d studio']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 512m
+    # No database host port. Use private networks and provider TLS for external DBs.
+  queue:
+    build:
+      context: .
+      dockerfile: deploy/redis.Dockerfile
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate REDIS_PASSWORD}
+    command:
+      [
+        sh,
+        -ec,
+        'umask 077; printf "appendonly yes\nmaxmemory 256mb\nmaxmemory-policy noeviction\nrequirepass %s\n" "$$REDIS_PASSWORD" > /tmp/redis.conf; exec redis-server /tmp/redis.conf',
+      ]
+    volumes: [queue:/data]
+    tmpfs: [/tmp:size=16m, mode=1777]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 384m
+  migrate:
+    <<: *service
+    restart: 'no'
+    command: [alembic, -c, alembic.ini, upgrade, head]
+    depends_on:
+      postgres: { condition: service_healthy }
+      queue: { condition: service_healthy }
+    healthcheck: { disable: true }
+  api:
+    <<: *service
+    command: [uvicorn, studio.main:app, --host, 0.0.0.0, --port, '8000', --no-access-log]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    expose: ['8000']
+    mem_limit: 768m
+    cpus: 1
+    pids_limit: 128
+  cpu-worker:
+    <<: *service
+    environment:
+      <<: *platform-env
+      STUDIO_WORKER_QUEUE: cpu
+      STUDIO_WHISPER_MODEL_PATH: ${STUDIO_WHISPER_MODEL_PATH:-}
+    command:
+      [
+        celery,
+        -A,
+        studio.jobs:celery,
+        worker,
+        --pool=prefork,
+        --concurrency=1,
+        --prefetch-multiplier=1,
+        --max-tasks-per-child=8,
+        --queues=cpu,
+        --hostname=cpu@%h,
+        --loglevel=INFO,
+      ]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes: [runtime:/data, '${STUDIO_MODEL_DIRECTORY:-./.data/models}:/models:ro']
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import socket; from studio.auth import redis_client; assert redis_client().exists('studio:worker:cpu@'+socket.gethostname())",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 192
+  maintenance:
+    <<: *service
+    environment:
+      <<: *platform-env
+      STUDIO_WORKER_QUEUE: maintenance
+    command:
+      [
+        celery,
+        -A,
+        studio.jobs:celery,
+        worker,
+        --beat,
+        --schedule=/data/maintenance-schedule,
+        --pool=solo,
+        --concurrency=1,
+        --queues=maintenance,
+        --hostname=maintenance@%h,
+        --loglevel=INFO,
+      ]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import socket; from studio.auth import redis_client; assert redis_client().exists('studio:worker:maintenance@'+socket.gethostname())",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+    mem_limit: 768m
+    cpus: 0.5
+  web:
+    build:
+      context: ./apps/web
+      args:
+        STUDIO_API_ORIGIN: http://api:8000
+    environment:
+      STUDIO_PUBLIC_STORAGE_ORIGIN: ${STUDIO_PUBLIC_STORAGE_ORIGIN:-}
+    ports: ['127.0.0.1:3000:3000']
+    depends_on: [api]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 1
+
+volumes:
+  postgres:
+  queue:
+  runtime:

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import deployment from './vercel.json';
+import deployment from './deploy/legacy.vercel.json';
 const securityHeaders = Object.fromEntries(
   deployment.headers[0].headers.map((header) => [header.key, header.value]),
 );

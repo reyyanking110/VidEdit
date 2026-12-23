@@ -21,7 +21,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: process.env.TEST_PRODUCTION ? 'npm run preview' : 'npm run dev',
+    command: process.env.TEST_PRODUCTION ? 'npm run preview:legacy' : 'npm run dev:legacy',
     url: process.env.TEST_PRODUCTION ? 'http://localhost:4173' : 'http://localhost:5173',
     reuseExistingServer: true,
     timeout: 30_000,

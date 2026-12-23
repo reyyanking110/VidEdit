@@ -1,0 +1,21 @@
+AI Video Studio — autonomous platform frontend
+
+Third-party components retain their respective licenses and copyrights.
+
+Next.js 16.5.3 — MIT — https://github.com/vercel/next.js
+React / React DOM 19.2.0 — MIT — https://github.com/facebook/react
+Lucide React 0.468.0 — ISC — https://github.com/lucide-icons/lucide
+DM Sans variable font (@fontsource-variable/dm-sans 5.2.8) — SIL OFL 1.1
+https://github.com/googlefonts/dm-fonts
+
+Retained license texts are served at /licenses/Next-MIT.txt,
+/licenses/React-MIT.txt, /licenses/React-DOM-MIT.txt,
+/licenses/Scheduler-MIT.txt, /licenses/Lucide-ISC.txt and
+/licenses/DM-Sans-OFL.txt. Build/runtime dependencies retain their own notices.
+See the repository's docs/PLATFORM_LICENSES.md and package lock for the wider
+server/toolchain/bundled-library review and distribution obligations.
+
+No model weights, user media, background music, speech transcripts or paid AI
+API clients are bundled with this frontend. The processing backend and model
+host have separate dependencies and licenses. Unsupported/missing models are
+not simulated.

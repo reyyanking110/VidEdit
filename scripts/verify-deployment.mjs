@@ -1,3 +1,4 @@
+// Historical Vite editor verifier only; not autonomous-platform evidence.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -5,7 +6,7 @@ const url = new URL('/', process.env.TEST_BASE_URL || 'https://videdit-studio.ve
 assert.equal(url.protocol, 'https:', 'Live verification requires a real HTTPS deployment.');
 const response = await fetch(url, { signal: AbortSignal.timeout(30_000), redirect: 'error' });
 assert.equal(response.status, 200, 'The production app must be accessible without authentication.');
-const headers = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers;
+const headers = JSON.parse(readFileSync('deploy/legacy.vercel.json', 'utf8')).headers[0].headers;
 const evidence = { url: url.href, status: response.status, headers: {}, assets: [] };
 for (const { key, value } of headers) {
   const actual = response.headers.get(key);
