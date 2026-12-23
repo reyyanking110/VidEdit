@@ -1,0 +1,25 @@
+AI Video Studio / Frame — Third-party notices
+
+React / React DOM — MIT — https://github.com/facebook/react
+Vite — MIT — https://github.com/vitejs/vite
+Lucide — ISC — https://github.com/lucide-icons/lucide
+DM Sans — SIL Open Font License 1.1 — https://github.com/googlefonts/dm-fonts
+Manrope — SIL Open Font License 1.1 — https://github.com/sharanda/manrope
+Mediabunny 1.66.8 — MPL-2.0 — https://github.com/Vanilagy/mediabunny
+@mediabunny/aac-encoder 1.66.8 — MPL-2.0 wrapper; FFmpeg AAC WASM component LGPL v2.1 or later.
+
+AAC fallback provenance:
+Only the AAC encoder is enabled; there is no full FFmpeg video engine or remote rendering service.
+Upstream package source and rebuilding/relinking instructions:
+https://github.com/Vanilagy/mediabunny/tree/v1.66.8/packages/aac-encoder
+FFmpeg source revision, unmodified:
+https://github.com/FFmpeg/FFmpeg/commit/60a2818f76dcd1fee3155b1791304af104a0fc1b
+The WASM is embedded in the separately lazy-loaded AAC encoder JavaScript chunk, not in application source.
+You may replace/rebuild this component following the upstream instructions. This application does not restrict reverse engineering for debugging modifications of the LGPL component.
+Included FFmpeg license: /licenses/COPYING.LGPLv2.1
+Included FFmpeg build license notes: /licenses/LICENSE.md
+Application dependency sources are reproducibly available via package-lock.json (npm ci).
+
+Demo media: alpine-lake.jpg is an AI-generated image. alpine-lake.mp4 is an animated render of that image. quiet-places.m4a is a procedurally synthesized chord. They are demo assets, not footage of an actual filmed location or a licensed commercial song.
+
+Test footage is not included in production: Big Buck Bunny, Blender Foundation, CC BY 3.0; source https://github.com/mediaelement/mediaelement-files (file big_buck_bunny.mp4). Test fixtures are ignored by Git.

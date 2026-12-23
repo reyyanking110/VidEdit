@@ -1,0 +1,42 @@
+{
+  "name": "videdit-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:all": "npm run format:check && npm run test && npm run build && npm run test:e2e && npm run test:production",
+    "fixtures": "python scripts/make-fixtures.py",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:production": "TEST_PRODUCTION=1 TEST_BASE_URL=http://localhost:4173 playwright test tests/e2e/editor.spec.ts tests/e2e/interaction.spec.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.8",
+    "@fontsource-variable/manrope": "^5.2.8",
+    "@mediabunny/aac-encoder": "1.66.8",
+    "lucide-react": "^0.468.0",
+    "mediabunny": "1.66.8",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@sparticuz/chromium": "143.0.4",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "5.1.1",
+    "prettier": "3.7.4",
+    "typescript": "~5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

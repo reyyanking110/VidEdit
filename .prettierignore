@@ -1,0 +1,11 @@
+node_modules
+dist
+.cache
+.git
+.vercel
+artifacts
+test-results
+tests/fixtures
+public/licenses
+package-lock.json
+*.tsbuildinfo

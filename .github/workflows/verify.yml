@@ -1,0 +1,44 @@
+name: Verify local video engine
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  real-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - run: npm audit --audit-level=low
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm run fixtures
+      - name: Download independently sourced real test footage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/mediaelement/mediaelement-files/contents/big_buck_bunny.mp4 -H 'Accept: application/vnd.github.raw+json' > tests/fixtures/big-buck-bunny.mp4
+      - run: npm run format:check
+      - run: npm run test
+      - run: npm run build
+      - run: npm run test:e2e
+      - run: cp test-results/results.json artifacts/development-test-results.json
+      - run: npm run test:production
+      - run: cp test-results/results.json artifacts/production-test-results.json
+      - run: python scripts/verify-output.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-media-verification
+          path: |
+            test-results/
+            artifacts/
+          retention-days: 7
