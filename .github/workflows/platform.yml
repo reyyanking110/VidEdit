@@ -1,5 +1,6 @@
 name: Verify autonomous video platform
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'apps/**'
@@ -41,7 +42,7 @@ jobs:
           --health-interval 5s --health-timeout 3s --health-retries 12
     env:
       STUDIO_DATABASE_URL: postgresql+psycopg://studio:studio@127.0.0.1:54329/studio
-      STUDIO_REDIS_URL: redis://127.0.0.1:56379/0
+      STUDIO_REDIS_URL: redis://:ci-queue-test-only@127.0.0.1:56379/0
       STUDIO_ENVIRONMENT: development
       NEXT_TELEMETRY_DISABLED: '1'
       # Test-only credentials, loopback-published ephemeral provider. Not secrets.
@@ -72,7 +73,7 @@ jobs:
       - name: Build selected BSD Redis and start private S3-compatible contract provider
         run: |
           python scripts/ci-capture-platform.py redis-image -- docker build --file deploy/redis.Dockerfile --tag studio-redis:ci .
-          python scripts/ci-capture-platform.py queue-start -- docker run --detach --name studio-queue --publish 127.0.0.1:56379:6379 studio-redis:ci
+          python scripts/ci-capture-platform.py queue-start -- docker run --detach --name studio-queue --publish 127.0.0.1:56379:6379 studio-redis:ci redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction --requirepass ci-queue-test-only
           mkdir -p .cache artifacts/platform
           python - <<'PY'
           import json, os

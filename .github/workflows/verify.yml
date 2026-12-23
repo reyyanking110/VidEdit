@@ -1,5 +1,6 @@
 name: Verify historical browser engine
 on:
+  workflow_dispatch:
   push:
     paths:
       [
@@ -7,6 +8,7 @@ on:
         'public/**',
         'tests/e2e/**',
         'tests/browser-setup.ts',
+        'tests/platform/**',
         'scripts/verify-output.py',
         'scripts/make-fixtures.py',
         'scripts/download-independent-fixture.py',
@@ -22,6 +24,7 @@ on:
         'public/**',
         'tests/e2e/**',
         'tests/browser-setup.ts',
+        'tests/platform/**',
         'scripts/verify-output.py',
         'scripts/make-fixtures.py',
         'scripts/download-independent-fixture.py',
